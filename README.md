@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Local GPT: Private Ollama + Gemma 3 Chat Interface
 
-## Getting Started
+A sleek, premium, dark-mode web application for chatting with local LLMs. Built using **Next.js 16 (App Router)**, **Tailwind CSS v4**, and **TypeScript**, this interface connects to your local **Ollama** instance to provide a fully private, localized ChatGPT-like experience.
 
-First, run the development server:
+No external APIs, no data leaks, 100% offline.
 
+---
+
+## 🌟 Key Features
+
+*   🔄 **Real-Time Token Streaming:** Fluid, token-by-token character streaming powered by Ollama's stream endpoints.
+*   📋 **Markdown & Code Rendering:** Beautiful visual formatting for headers, bold text, bullet points, blockquotes, and dedicated code blocks with a single-click **Copy Code** button.
+*   🎛️ **Inference Parameters Panel:** Fine-tune model parameters dynamically per session:
+    *   *Temperature:* Adjust output determinism vs. creativity.
+    *   *Top-P & Top-K:* Control sampling nucleus and limits.
+    *   *System Instructions:* Quickly load presets (Software Engineer, Copywriter, Explainer) or inject your own custom system instructions.
+*   💾 **Local Conversation History:** Automatically saves chats in your browser's `localStorage` so your threads are persisted locally without databases.
+*   📱 **Responsive Glassmorphism UI:** Desktop-first panel structure with a collapsible mobile navigation drawer.
+*   🛡️ **CORS Bypass Proxy:** Bypasses browser CORS blocks by routing requests through Next.js server route proxies.
+
+---
+
+## 🛠️ Prerequisites
+
+To run this application, you need to have **Node.js** and **Ollama** installed on your system.
+
+1.  **Download Ollama:** Download and install Ollama from [ollama.com](https://ollama.com).
+2.  **Pull Gemma 3 Model:** Open your terminal and run the following command to download the Gemma 3 model:
+    ```bash
+    ollama pull gemma3:4b
+    ```
+    *(Alternatively, you can pull any other model from Ollama, such as `llama3`, `mistral`, or `phi4`)*
+3.  **Run Ollama:** Make sure the Ollama daemon is running locally (usually starts automatically on port `11434`).
+
+---
+
+## 🚀 Getting Started
+
+### 1. Install Dependencies
+Clone this repository to your local machine, open the folder, and run:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Run the Development Server
+Start the local server:
+```bash
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Open the Web App
+Open your browser and navigate to:
+```text
+http://localhost:3000
+```
+*(If port 3000 is occupied, Next.js will automatically fall back to `http://localhost:3001`)*
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 🏗️ Architecture & Data Flow
 
-To learn more about Next.js, take a look at the following resources:
+```text
+[ Browser Client ]  <--->  [ Next.js API Proxy ]  <--->  [ Local Ollama Daemon ]
+ (localStorage)               (/api/chat route)             (localhost:11434)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1.  **Model Discovery:** On mount, the client calls `/api/models` which proxies to Ollama's `/api/tags` endpoint, verifying if the service is online and returning downloaded models.
+2.  **Streaming Proxy:** Sent messages are POSTed to `/api/chat`. The Next.js Route Handler forwards the body to Ollama with `stream: true`, parsing and piping incoming bytes to the client using a standard `ReadableStream`.
+3.  **Local Cache:** Message threads and parameter states are stored in browser-level `localStorage`, ensuring complete offline functionality and zero database setup.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 📂 Project Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+src/
+├── app/
+│   ├── api/
+│   │   ├── chat/route.ts        # Streaming completions proxy
+│   │   └── models/route.ts      # Model list discovery proxy
+│   ├── globals.css              # Tailwind v4 theme variables
+│   ├── layout.tsx               # Root wrapper with font loading
+│   └── page.tsx                 # Core UI coordinator & state machine
+├── components/
+│   ├── ChatFeed.tsx             # Scrollable chat window & splash
+│   ├── ChatInput.tsx            # Form text input & stream cancel
+│   ├── MarkdownRenderer.tsx     # Custom regex-based markdown parser
+│   ├── MessageBubble.tsx        # Avatar bubbles and layouts
+│   ├── ModelSelector.tsx        # Dropdown and model tags refresher
+│   └── ParameterPanel.tsx       # Parameters, sliders, and prompt presets
+└── types/
+    └── index.ts                 # TypeScript type interfaces
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 🔒 Privacy & Safety
+This application does not collect analytics or send data to external third-party servers. All inference is processed directly on your CPU/GPU by Ollama, making it completely private and secure for handling sensitive data.
