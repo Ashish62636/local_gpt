@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+PROJECT_MEMORY.md
+ARCHITECTURE_DECISIONS.md
+FEATURE_STATUS.md
+AGENTS.md
